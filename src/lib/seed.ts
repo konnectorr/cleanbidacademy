@@ -6,7 +6,7 @@ import { ALL_LESSONS } from "@/content/lessons";
 import { MODULES } from "@/content/modules";
 import { BLOG_POSTS } from "@/content/blog";
 import { RESOURCES } from "@/content/resources-meta";
-import { newId, sql } from "./db";
+import { newId, sql, withSeedLock } from "./db";
 import { hashPassword, randomToken } from "./password";
 
 const DEMO_USERS = [
@@ -52,6 +52,10 @@ async function retirePublishedDemoAccounts(): Promise<void> {
 }
 
 export async function seedIfNeeded(): Promise<void> {
+  await withSeedLock(seedLocked);
+}
+
+async function seedLocked(): Promise<void> {
   await retirePublishedDemoAccounts();
   const courses = await sql<{ count: string }>("select count(*)::text as count from courses");
   if (Number(courses[0]?.count ?? 0) > 0) return;

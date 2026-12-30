@@ -4,7 +4,7 @@
 The app runs with `npm run dev` and PGlite. No production credentials are required.
 
 ## Published app database
-`cursor-app.json` declares Postgres. The host sets `DATABASE_URL`. `npm run build` runs `scripts/migrate.mjs` after the Next.js build.
+`cursor-app.json` declares Postgres. The host sets `DATABASE_URL`. The app applies pending files in `migrations/` before the first Postgres query, including during `next build`. `npm run build` also runs `scripts/migrate.mjs` after the Next.js build.
 
 ## Environment
 - `DATABASE_URL`: published Postgres. Do not commit it.
