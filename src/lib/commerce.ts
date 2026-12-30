@@ -1,6 +1,7 @@
 import { productById } from "@/content/catalog";
 import { newId, sql } from "./db";
 import { brandedEmail, sendSandboxEmail } from "./email";
+import { hashToken, randomToken } from "./password";
 import { processWebhookIdempotent } from "./webhook";
 
 export type CheckoutLine = { productId: string; quantity?: number };
@@ -61,12 +62,13 @@ export async function createPendingOrder(input: {
   items: CheckoutLine[];
   couponCode?: string;
   provider: string;
-}): Promise<{ orderId: string; total: number }> {
+}): Promise<{ orderId: string; total: number; checkoutToken: string }> {
   const priced = await priceCart({ items: input.items, couponCode: input.couponCode });
   const orderId = newId("ord");
+  const checkoutToken = randomToken();
   await sql(
-    `insert into orders (id, user_id, email, status, subtotal_cents, discount_cents, total_cents, coupon_code, provider)
-     values ($1,$2,$3,'pending',$4,$5,$6,$7,$8)`,
+    `insert into orders (id, user_id, email, status, subtotal_cents, discount_cents, total_cents, coupon_code, provider, checkout_token_hash)
+     values ($1,$2,$3,'pending',$4,$5,$6,$7,$8,$9)`,
     [
       orderId,
       input.userId ?? null,
@@ -76,6 +78,7 @@ export async function createPendingOrder(input: {
       priced.total,
       priced.couponCode,
       input.provider,
+      hashToken(checkoutToken),
     ],
   );
   for (const line of priced.lines) {
@@ -85,7 +88,16 @@ export async function createPendingOrder(input: {
       [newId("itm"), orderId, line.productId, line.title, line.unitCents, line.quantity],
     );
   }
-  return { orderId, total: priced.total };
+  return { orderId, total: priced.total, checkoutToken };
+}
+
+export async function orderMatchesCheckoutToken(orderId: string, token: string): Promise<boolean> {
+  if (!orderId || !token) return false;
+  const rows = await sql<{ id: string }>(
+    "select id from orders where id = $1 and checkout_token_hash = $2",
+    [orderId, hashToken(token)],
+  );
+  return rows.length > 0;
 }
 
 export async function fulfillPaidOrder(orderId: string, providerRef?: string): Promise<void> {
@@ -112,6 +124,7 @@ export async function fulfillPaidOrder(orderId: string, providerRef?: string): P
   if (!userId) {
     const users = await sql<{ id: string }>("select id from users where email = $1", [order.email]);
     userId = users[0]?.id ?? null;
+    if (userId) await sql("update orders set user_id = $2 where id = $1 and user_id is null", [orderId, userId]);
   }
   if (userId) {
     for (const item of items) {

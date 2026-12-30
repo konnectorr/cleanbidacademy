@@ -6,7 +6,7 @@
 4. Create a Supabase project only when you want production hosting beyond the staging database.
 5. Add Stripe test keys only after you want provider checkout. Keep live mode off until a separate launch decision.
 6. Choose an email provider later. Staging only logs messages.
-7. Replace demo passwords before any public launch.
+7. Do not publish local demo credentials. Published visitors register their own accounts.
 8. Publish student reviews only after real students submit them.
 9. Confirm business name, support email, and seller identity for the legal pages.
 10. Run Wave 2 content after reviewing Wave 1 lessons.

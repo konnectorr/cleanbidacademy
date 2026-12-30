@@ -26,11 +26,13 @@ export async function registerUser(input: {
   }
   const existing = await sql<{ id: string }>("select id from users where email = $1", [email]);
   if (existing.length) throw new Error("An account with that email already exists.");
+  const owners = await sql<{ id: string }>("select id from users where role = 'owner' limit 1");
+  const role = owners.length === 0 ? "owner" : "student";
   const id = newId("usr");
   await sql(
     `insert into users (id, email, password_hash, display_name, role, marketing_consent)
-     values ($1,$2,$3,$4,'student',$5)`,
-    [id, email, await hashPassword(input.password), input.displayName.trim() || "Student", Boolean(input.marketingConsent)],
+     values ($1,$2,$3,$4,$5,$6)`,
+    [id, email, await hashPassword(input.password), input.displayName.trim() || "Student", role, Boolean(input.marketingConsent)],
   );
   await sql(
     `insert into enrollments (id, user_id, product_id, status) values ($1,$2,'starter','active')`,
@@ -42,7 +44,7 @@ export async function registerUser(input: {
      on conflict (email) do update set marketing = excluded.marketing, updated_at = now()`,
     [email, Boolean(input.marketingConsent)],
   );
-  return { id, email, displayName: input.displayName.trim() || "Student", role: "student" };
+  return { id, email, displayName: input.displayName.trim() || "Student", role };
 }
 
 export async function loginUser(email: string, password: string): Promise<SessionUser> {

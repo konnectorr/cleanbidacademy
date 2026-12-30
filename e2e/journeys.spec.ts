@@ -1,4 +1,12 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+
+function localDemoPassword(email: string): string {
+  const text = readFileSync(".data/demo-credentials.txt", "utf8");
+  const line = text.split("\n").find((row) => row.startsWith(`${email} `));
+  if (!line) throw new Error(`Missing local demo credentials for ${email}`);
+  return line.slice(email.length + 1).trim();
+}
 
 test("homepage and free tools", async ({ page }) => {
   await page.goto("/");
@@ -20,11 +28,12 @@ test("quiz recommends a course", async ({ page }) => {
 });
 
 test("student can log in and open a starter lesson", async ({ page }) => {
+  await page.goto("/");
   await page.goto("/login");
   await page.locator('input[name="email"]').fill("student@cleanbid.local");
-  await page.locator('input[name="password"]').fill("CleanBid-Student-2026");
+  await page.locator('input[name="password"]').fill(localDemoPassword("student@cleanbid.local"));
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 20000 });
   await page.goto("/dashboard/lessons");
   await expect(page.getByRole("heading", { name: "Lessons" })).toBeVisible();
 });

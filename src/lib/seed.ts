@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { PRODUCTS } from "@/content/catalog";
 import { EXAM_BANK } from "@/content/exam-bank";
 import { ALL_LESSONS } from "@/content/lessons";
@@ -5,22 +7,54 @@ import { MODULES } from "@/content/modules";
 import { BLOG_POSTS } from "@/content/blog";
 import { RESOURCES } from "@/content/resources-meta";
 import { newId, sql } from "./db";
-import { hashPassword } from "./password";
+import { hashPassword, randomToken } from "./password";
 
 const DEMO_USERS = [
-  { email: "owner@cleanbid.local", name: "CleanBid Owner", role: "owner", password: "CleanBid-Owner-2026" },
-  { email: "admin@cleanbid.local", name: "CleanBid Admin", role: "admin", password: "CleanBid-Admin-2026" },
-  { email: "instructor@cleanbid.local", name: "CleanBid Instructor", role: "instructor", password: "CleanBid-Teach-2026" },
-  { email: "editor@cleanbid.local", name: "CleanBid Editor", role: "editor", password: "CleanBid-Editor-2026" },
-  { email: "support@cleanbid.local", name: "CleanBid Support", role: "support", password: "CleanBid-Support-2026" },
-  { email: "finance@cleanbid.local", name: "CleanBid Finance", role: "finance", password: "CleanBid-Finance-2026" },
-  { email: "student@cleanbid.local", name: "Demo Student", role: "student", password: "CleanBid-Student-2026" },
-  { email: "starter@cleanbid.local", name: "Starter Student", role: "student", password: "CleanBid-Starter-2026" },
+  { email: "owner@cleanbid.local", name: "CleanBid Owner", role: "owner" },
+  { email: "admin@cleanbid.local", name: "CleanBid Admin", role: "admin" },
+  { email: "instructor@cleanbid.local", name: "CleanBid Instructor", role: "instructor" },
+  { email: "editor@cleanbid.local", name: "CleanBid Editor", role: "editor" },
+  { email: "support@cleanbid.local", name: "CleanBid Support", role: "support" },
+  { email: "finance@cleanbid.local", name: "CleanBid Finance", role: "finance" },
+  { email: "student@cleanbid.local", name: "Demo Student", role: "student" },
+  { email: "starter@cleanbid.local", name: "Starter Student", role: "student" },
 ] as const;
 
+function seedLocalDemoAccounts(): boolean {
+  return (process.env.CURSOR_APP_ID?.trim() ?? "") === "";
+}
+
+async function retirePublishedDemoAccounts(): Promise<void> {
+  if (seedLocalDemoAccounts()) return;
+  const emails = DEMO_USERS.map((demo) => demo.email);
+  const found: { id: string }[] = [];
+  for (const email of emails) {
+    const rows = await sql<{ id: string }>("select id from users where email = $1", [email]);
+    if (rows[0]) found.push(rows[0]);
+  }
+  if (found.length === 0) return;
+
+  let holder = await sql<{ id: string }>("select id from users where email = 'certificates@cleanbid.local'");
+  if (!holder[0]) {
+    const id = newId("usr");
+    await sql(
+      `insert into users (id, email, password_hash, display_name, role, email_verified) values ($1,$2,$3,$4,'student',true)`,
+      [id, "certificates@cleanbid.local", await hashPassword(randomToken()), "Certificate record"],
+    );
+    holder = [{ id }];
+  }
+  for (const user of found) {
+    await sql("update certificates set user_id = $2 where user_id = $1", [user.id, holder[0].id]);
+    await sql("update orders set user_id = null where user_id = $1", [user.id]);
+    await sql("update support_tickets set user_id = null where user_id = $1", [user.id]);
+    await sql("delete from users where id = $1", [user.id]);
+  }
+}
+
 export async function seedIfNeeded(): Promise<void> {
-  const users = await sql<{ count: string }>("select count(*)::text as count from users");
-  if (Number(users[0]?.count ?? 0) > 0) return;
+  await retirePublishedDemoAccounts();
+  const courses = await sql<{ count: string }>("select count(*)::text as count from courses");
+  if (Number(courses[0]?.count ?? 0) > 0) return;
 
   for (const product of PRODUCTS) {
     await sql(
@@ -93,26 +127,47 @@ export async function seedIfNeeded(): Promise<void> {
   await sql(`insert into settings (key, value) values ('support_email', 'support@cleanbid.local'), ('payments', 'sandbox')`);
   await sql(`insert into promotions (id, title, body, active) values ($1, 'Staging notice', 'Checkout is sandbox-only. No live charges.', true)`, [newId("pro")]);
 
-  for (const demo of DEMO_USERS) {
-    const id = newId("usr");
-    await sql(
-      `insert into users (id, email, password_hash, display_name, role, email_verified) values ($1,$2,$3,$4,$5,true)`,
-      [id, demo.email, await hashPassword(demo.password), demo.name, demo.role],
-    );
-    await sql(`insert into enrollments (id, user_id, product_id, status) values ($1,$2,'starter','active')`, [newId("enr"), id]);
-    if (demo.email === "student@cleanbid.local") {
-      await sql(`insert into enrollments (id, user_id, product_id, status) values ($1,$2,'essentials','active')`, [newId("enr"), id]);
+  let certificateUserId: string;
+  if (seedLocalDemoAccounts()) {
+    const lines: string[] = [];
+    for (const demo of DEMO_USERS) {
+      const id = newId("usr");
+      const password = randomToken().slice(0, 20);
+      lines.push(`${demo.email} ${password}`);
+      await sql(
+        `insert into users (id, email, password_hash, display_name, role, email_verified) values ($1,$2,$3,$4,$5,true)`,
+        [id, demo.email, await hashPassword(password), demo.name, demo.role],
+      );
+      await sql(`insert into enrollments (id, user_id, product_id, status) values ($1,$2,'starter','active')`, [newId("enr"), id]);
+      if (demo.email === "student@cleanbid.local") {
+        await sql(`insert into enrollments (id, user_id, product_id, status) values ($1,$2,'essentials','active')`, [newId("enr"), id]);
+      }
     }
+    const building =
+      process.env.NEXT_PHASE === "phase-production-build" || process.env.npm_lifecycle_event === "build";
+    if (!building) {
+      const dir = path.join(process.cwd(), ".data");
+      await mkdir(dir, { recursive: true });
+      await writeFile(path.join(dir, "demo-credentials.txt"), `${lines.join("\n")}\n`, { mode: 0o600 });
+    }
+    const student = await sql<{ id: string }>("select id from users where email = 'student@cleanbid.local'");
+    certificateUserId = student[0].id;
+  } else {
+    certificateUserId = newId("usr");
+    await sql(
+      `insert into users (id, email, password_hash, display_name, role, email_verified) values ($1,$2,$3,$4,'student',true)`,
+      [certificateUserId, "certificates@cleanbid.local", await hashPassword(randomToken()), "Certificate record"],
+    );
   }
 
   await sql(
     `insert into certificates (id, public_id, user_id, course_id, display_name, course_title, status)
-     values ($1,'CB-DEMOVALID', (select id from users where email = 'student@cleanbid.local'), 'essentials', 'Demo Student', 'CleanBid Essentials', 'valid')`,
-    [newId("crt")],
+     values ($1,'CB-DEMOVALID', $2, 'essentials', 'Demo Student', 'CleanBid Essentials', 'valid')`,
+    [newId("crt"), certificateUserId],
   );
   await sql(
     `insert into certificates (id, public_id, user_id, course_id, display_name, course_title, status, revoked_at, revoke_reason)
-     values ($1,'CB-DEMOREVOKE', (select id from users where email = 'student@cleanbid.local'), 'essentials', 'Demo Student', 'CleanBid Essentials', 'revoked', now(), 'Sample revoked record for verification testing')`,
-    [newId("crt")],
+     values ($1,'CB-DEMOREVOKE', $2, 'essentials', 'Demo Student', 'CleanBid Essentials', 'revoked', now(), 'Sample revoked record for verification testing')`,
+    [newId("crt"), certificateUserId],
   );
 }

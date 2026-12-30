@@ -2,12 +2,6 @@
 
 Local and staging seed data is applied by `src/lib/seed.ts` when the users table is empty.
 
-Demo accounts (staging only):
+Local demo accounts are created only when the app is not running as a published host. Their generated passwords are written to the gitignored file `.data/demo-credentials.txt`.
 
-- owner@cleanbid.local / CleanBid-Owner-2026
-- admin@cleanbid.local / CleanBid-Admin-2026
-- instructor@cleanbid.local / CleanBid-Teach-2026
-- student@cleanbid.local / CleanBid-Student-2026
-- starter@cleanbid.local / CleanBid-Starter-2026
-
-Do not reuse these passwords in production.
+Do not commit passwords. Do not reuse local demo passwords in production.

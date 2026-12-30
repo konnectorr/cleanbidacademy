@@ -1,25 +1,29 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { canAccessLesson, canGradeExams, isStaff } from "@/lib/access";
 import { createSession, destroySession, getSessionUser, loginUser, registerUser, userProducts } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { createPendingOrder, fulfillPaidOrder, handleProviderWebhook, refundOrder } from "@/lib/commerce";
+import { createPendingOrder, handleProviderWebhook, orderMatchesCheckoutToken, refundOrder } from "@/lib/commerce";
 import { ensureReady, newId, sql } from "@/lib/db";
 import { brandedEmail, sendSandboxEmail } from "@/lib/email";
 import { canIssueCertificate, finalizeScore, gradeAutoQuestions, retriesRemaining, selectExamPaper, type ExamQuestion } from "@/lib/exam";
 import { scoreQuiz, type QuizAnswers } from "@/lib/quiz";
+import { assertRateLimit, clientBucket, clip } from "@/lib/rate-limit";
 
-function str(form: FormData, key: string): string {
-  return String(form.get(key) ?? "").trim();
+function str(form: FormData, key: string, max = 200): string {
+  return clip(String(form.get(key) ?? ""), max);
 }
 
 export async function registerAction(form: FormData) {
+  await ensureReady();
+  await assertRateLimit(await clientBucket("register"), 8);
   const user = await registerUser({
-    email: str(form, "email"),
-    password: str(form, "password"),
-    displayName: str(form, "displayName"),
+    email: str(form, "email", 120),
+    password: str(form, "password", 200),
+    displayName: str(form, "displayName", 80),
     marketingConsent: form.get("marketing") === "on",
   });
   await createSession(user.id);
@@ -33,7 +37,9 @@ export async function registerAction(form: FormData) {
 }
 
 export async function loginAction(form: FormData) {
-  const user = await loginUser(str(form, "email"), str(form, "password"));
+  await ensureReady();
+  await assertRateLimit(await clientBucket("login"), 12);
+  const user = await loginUser(str(form, "email", 120), str(form, "password", 200));
   await createSession(user.id);
   redirect(isStaff(user.role) && str(form, "next") === "admin" ? "/admin" : "/dashboard");
 }
@@ -45,16 +51,17 @@ export async function logoutAction() {
 
 export async function leadAction(form: FormData) {
   await ensureReady();
-  const email = str(form, "email").toLowerCase();
+  await assertRateLimit(await clientBucket("lead"), 8);
+  const email = str(form, "email", 120).toLowerCase();
   const consent = form.get("consent") === "on";
   if (!email.includes("@")) throw new Error("Enter a valid email.");
   await sql("insert into leads (id, email, name, source, consent, payload) values ($1,$2,$3,$4,$5,$6)", [
     newId("led"),
     email,
-    str(form, "name") || null,
+    str(form, "name", 80) || null,
     str(form, "source") || "homepage",
     consent,
-    JSON.stringify({ note: str(form, "note") }),
+    JSON.stringify({ note: str(form, "note", 500) }),
   ]);
   if (consent) {
     await sql(
@@ -78,18 +85,20 @@ export async function leadAction(form: FormData) {
 
 export async function contactAction(form: FormData) {
   await ensureReady();
+  await assertRateLimit(await clientBucket("contact"), 8);
   await sql("insert into applications (id, kind, name, email, message) values ($1,$2,$3,$4,$5)", [
     newId("app"),
-    str(form, "kind") || "contact",
-    str(form, "name"),
-    str(form, "email").toLowerCase(),
-    str(form, "message"),
+    str(form, "kind", 40) || "contact",
+    str(form, "name", 80),
+    str(form, "email", 120).toLowerCase(),
+    str(form, "message", 2000),
   ]);
   redirect("/thank-you");
 }
 
 export async function quizAction(form: FormData) {
   await ensureReady();
+  await assertRateLimit(await clientBucket("quiz"), 12);
   const answers: QuizAnswers = {
     stage: str(form, "stage") as QuizAnswers["stage"],
     goal: str(form, "goal") as QuizAnswers["goal"],
@@ -97,7 +106,7 @@ export async function quizAction(form: FormData) {
     budget: str(form, "budget") as QuizAnswers["budget"],
   };
   const result = scoreQuiz(answers);
-  const email = str(form, "email").toLowerCase();
+  const email = str(form, "email", 120).toLowerCase();
   const consent = form.get("consent") === "on";
   await sql("insert into quiz_results (id, email, answers, recommendation, scores) values ($1,$2,$3,$4,$5)", [
     newId("qz"),
@@ -118,32 +127,53 @@ export async function quizAction(form: FormData) {
 
 export async function checkoutAction(form: FormData) {
   await ensureReady();
+  await assertRateLimit(await clientBucket("checkout"), 10);
   const user = await getSessionUser();
-  const email = (user?.email || str(form, "email")).toLowerCase();
-  const productId = str(form, "productId");
-  const bump = str(form, "bump");
+  const email = (user?.email || str(form, "email", 120)).toLowerCase();
+  if (!email.includes("@")) throw new Error("Enter a valid email.");
+  const productId = str(form, "productId", 40);
+  const bump = str(form, "bump", 40);
   const items = [{ productId }];
   if (bump) items.push({ productId: bump });
   const order = await createPendingOrder({
     userId: user?.id,
     email,
     items,
-    couponCode: str(form, "coupon") || undefined,
+    couponCode: str(form, "coupon", 40) || undefined,
     provider: "sandbox",
+  });
+  const jar = await cookies();
+  jar.set("cb_checkout", order.checkoutToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 30,
   });
   redirect(`/checkout/sandbox?order=${order.orderId}`);
 }
 
 export async function sandboxPayAction(form: FormData) {
   await ensureReady();
-  const orderId = str(form, "orderId");
-  const outcome = str(form, "outcome");
+  const orderId = str(form, "orderId", 80);
+  const outcome = str(form, "outcome", 12);
+  const jar = await cookies();
+  const token = jar.get("cb_checkout")?.value ?? "";
+  if (!(await orderMatchesCheckoutToken(orderId, token))) {
+    throw new Error("This checkout session is not valid.");
+  }
+  const pending = await sql<{ user_id: string | null }>("select user_id from orders where id = $1", [orderId]);
+  if (pending[0]?.user_id) {
+    const user = await getSessionUser();
+    if (!user || user.id !== pending[0].user_id) throw new Error("This checkout session is not valid.");
+  }
   const eventId = `sandbox_${orderId}_${outcome}`;
   if (outcome === "fail") {
     await handleProviderWebhook({ id: eventId, type: "checkout.failed", orderId });
     redirect(`/checkout/sandbox?order=${orderId}&failed=1`);
   }
   await handleProviderWebhook({ id: eventId, type: "checkout.completed", orderId, providerRef: eventId });
+  jar.delete("cb_checkout");
   redirect(`/thank-you?order=${orderId}`);
 }
 
@@ -403,19 +433,21 @@ export async function saveToolAction(form: FormData) {
 export async function supportAction(form: FormData) {
   const user = await getSessionUser();
   await ensureReady();
+  await assertRateLimit(await clientBucket("support"), 8);
   await sql("insert into support_tickets (id, user_id, email, subject, body) values ($1,$2,$3,$4,$5)", [
     newId("sup"),
     user?.id ?? null,
-    user?.email ?? str(form, "email"),
-    str(form, "subject"),
-    str(form, "body"),
+    user?.email ?? str(form, "email", 120),
+    str(form, "subject", 120),
+    str(form, "body", 2000),
   ]);
   redirect("/dashboard/support?sent=1");
 }
 
 export async function unsubscribeAction(form: FormData) {
   await ensureReady();
-  const email = str(form, "email").toLowerCase();
+  await assertRateLimit(await clientBucket("unsubscribe"), 8);
+  const email = str(form, "email", 120).toLowerCase();
   await sql(
     `insert into email_consent (email, marketing, transactional, unsubscribed) values ($1,false,true,true)
      on conflict (email) do update set marketing = false, unsubscribed = true, updated_at = now()`,

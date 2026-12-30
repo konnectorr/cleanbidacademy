@@ -24,5 +24,5 @@ npx playwright test
 
 - Payments are sandbox-only.
 - Email is logged, not sent.
-- Demo accounts are listed in `docs/OPERATIONS.md`.
+- Local demo credentials are written to `.data/demo-credentials.txt` after the first local seed.
 - Project docs are in `docs/`.

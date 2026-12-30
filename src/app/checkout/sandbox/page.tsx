@@ -1,12 +1,24 @@
+import { cookies } from "next/headers";
 import { sandboxPayAction } from "@/app/actions";
 import { PageIntro } from "@/components/ui";
+import { getSessionUser } from "@/lib/auth";
+import { orderMatchesCheckoutToken } from "@/lib/commerce";
 import { ensureReady, sql } from "@/lib/db";
 
 export default async function SandboxCheckout({ searchParams }: { searchParams: Promise<{ order?: string; failed?: string }> }) {
   const { order, failed } = await searchParams;
   await ensureReady();
-  const rows = order ? await sql<{ id: string; total_cents: number; status: string; email: string }>("select id, total_cents, status, email from orders where id = $1", [order]) : [];
-  const current = rows[0];
+  const user = await getSessionUser();
+  const jar = await cookies();
+  const token = jar.get("cb_checkout")?.value ?? "";
+  const allowed = order ? await orderMatchesCheckoutToken(order, token) : false;
+  const rows = allowed && order
+    ? await sql<{ id: string; total_cents: number; status: string; email: string; user_id: string | null }>(
+        "select id, total_cents, status, email, user_id from orders where id = $1",
+        [order],
+      )
+    : [];
+  const current = rows[0] && (!rows[0].user_id || rows[0].user_id === user?.id) ? rows[0] : undefined;
   return (
     <main className="mx-auto max-w-lg px-4 pb-16">
       <PageIntro title="Sandbox payment" lede="No card is collected. Choose a test outcome." />
