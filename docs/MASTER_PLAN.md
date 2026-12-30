@@ -13,12 +13,12 @@ Promise line: From your first customer to your first commercial contract.
 - Original Wave 1 content: 51 lessons, 90 exam questions, 12 resources, 10 articles.
 
 ## Wave 2
-Fill remaining content volume without changing the product rules:
-- 29 more lessons to reach 80.
-- 110 more exam questions to reach 200.
-- 18 more resource files to reach 30.
-- 20 more SEO articles to reach 30.
-- Expand the shorter Module 04 and Module 12 lessons.
+Content volume is complete without changing the product rules:
+- 85 lessons, with 5 full lessons in every module.
+- 200 exam questions: 150 multiple-choice, 30 scenario, and 20 written.
+- 30 resource files.
+- 30 SEO articles and a 90-day editorial calendar.
+- Module 04 and Module 12 lessons expanded to the same full-lesson structure.
 
 ## Non-negotiables
 - No live card charges in this build.

@@ -61,3 +61,9 @@ h1, h2, h3, .font-display {
   padding-left: 1.2rem;
   list-style: disc;
 }
+
+.prose-clean a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: underline;
+}

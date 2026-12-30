@@ -14,8 +14,8 @@ export default async function AdminSection({ params }: { params: Promise<{ secti
     );
     const details = [];
     for (const row of rows) {
-      const written = await sql<{ question_id: string; prompt: string; written_text: string; marks: number }>(
-        `select a.question_id, q.prompt, a.written_text, q.marks from exam_answers a join exam_questions q on q.id = a.question_id where a.attempt_id = $1 and q.kind = 'written'`,
+      const written = await sql<{ question_id: string; prompt: string; written_text: string; marks: number; rubric: string | null }>(
+        `select a.question_id, q.prompt, a.written_text, q.marks, q.rubric from exam_answers a join exam_questions q on q.id = a.question_id where a.attempt_id = $1 and q.kind = 'written'`,
         [row.id],
       );
       details.push({ ...row, written });
@@ -31,6 +31,7 @@ export default async function AdminSection({ params }: { params: Promise<{ secti
             {row.written.map((item) => (
               <label key={item.question_id} className="mt-3 block text-sm">
                 {item.prompt}
+                {item.rubric ? <p className="my-2 whitespace-pre-wrap text-slate-600">Rubric: {item.rubric}</p> : null}
                 <p className="my-2 whitespace-pre-wrap text-slate-700">{item.written_text}</p>
                 <input name={`marks_${item.question_id}`} type="number" min={0} max={item.marks} defaultValue={0} className="rounded border px-2 py-1" /> / {item.marks}
               </label>

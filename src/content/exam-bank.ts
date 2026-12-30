@@ -1,6 +1,8 @@
 import type { ExamBankItem } from "./types";
+import { EXAM_BANK_WAVE2 } from "./exam-bank-wave2";
+import { EXAM_GUIDANCE } from "./exam-guidance";
 
-export const EXAM_BANK: ExamBankItem[] = [
+const EXAM_BANK_WAVE1: ExamBankItem[] = [
   // --- Essentials MCQ (modules 1-8) ---
   {
     id: "ess-mcq-01",
@@ -1358,3 +1360,9 @@ export const EXAM_BANK: ExamBankItem[] = [
     moduleNumber: 15,
   },
 ];
+
+export const EXAM_BANK: ExamBankItem[] = [...EXAM_BANK_WAVE1, ...EXAM_BANK_WAVE2].map((question) => ({
+  ...question,
+  explanation: question.explanation ?? EXAM_GUIDANCE[question.id]?.explanation,
+  rubric: question.rubric ?? EXAM_GUIDANCE[question.id]?.rubric,
+}));

@@ -26,4 +26,6 @@ export type ExamBankItem = {
   correctIndex?: number;
   marks: number;
   moduleNumber: number;
+  explanation?: string;
+  rubric?: string;
 };

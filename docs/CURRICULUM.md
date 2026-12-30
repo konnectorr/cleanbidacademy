@@ -1,9 +1,9 @@
 # Curriculum
 
-Written, self-paced lessons. Each Wave 1 lesson includes teaching text, an assignment, and a knowledge check.
+Written, self-paced lessons. Each lesson includes learning objectives, a practical explanation, a worked example, common mistakes, a business scenario, a close, an assignment, and a knowledge check. The fifth lesson in each module ends with a module summary.
 
 ## Starter, free
-Module S01: Decide and prepare. 3 lessons.
+Module S01: Decide and prepare. 5 lessons.
 
 ## Essentials, modules 01–08
 1. Cleaning business foundations
@@ -25,7 +25,7 @@ Module S01: Decide and prepare. 3 lessons.
 15. Finance, cash flow, and growth
 16. Scaling beyond owner-operator
 
-Wave 1 ships 3 lessons per module, 51 lessons total.
+Each of the 17 modules has 5 lessons, 85 lessons total.
 
 ## Exam
 Open book. Paper selects 20 multiple-choice questions at 3 marks, 4 scenario questions at 5 marks, and 2 written questions at 10 marks. Pass mark 70. First sitting plus 2 retries. Written answers wait for instructor grading. No certificate is issued before grading is complete.

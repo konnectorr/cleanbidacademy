@@ -1,3 +1,5 @@
+import { BLOG_POSTS_WAVE2 } from "./blog-wave2";
+
 export type BlogPost = {
   id: string;
   slug: string;
@@ -6,13 +8,13 @@ export type BlogPost = {
   body: string;
 };
 
-export const BLOG_POSTS: BlogPost[] = [
+const BLOG_POSTS_WAVE1: BlogPost[] = [
   {
     id: "blog-01",
     slug: "cleaning-business-starting-costs",
     title: "Cleaning Business Starting Costs: What to Budget Before the First Job",
     excerpt:
-      "A practical way to list startup costs for a cleaning business, separate one-time purchases from monthly bills, and avoid spending on branding before the work is ready.",
+      "List startup costs for a cleaning business, separate one-time purchases from monthly bills, and avoid branding spend before the work is ready.",
     body: `Starting a cleaning business can look inexpensive from the outside. A vacuum, a caddy of products, and a phone number seem like enough. The first paid job usually reveals a longer list: insurance, reliable equipment, labeled chemicals, travel, payment processing, and enough cash to cover the weeks before invoices are paid. This article is a planning guide, not a quote. Local prices, licensing rules, and insurance requirements vary, so treat every number you collect as something to verify in your own market.
 
 ## Separate one-time costs from monthly costs
@@ -121,7 +123,7 @@ Price the first clean as its own job. Collect facts, estimate reset time, cover 
     slug: "cleaning-business-insurance-questions",
     title: "Insurance Questions to Ask Before You Clean for Pay",
     excerpt:
-      "A checklist of insurance questions for a cleaning business, including what to ask a licensed professional before you take keys, enter client sites, or hire help.",
+      "Insurance questions for a cleaning business, including what to ask a licensed professional before you take keys, enter client sites, or hire help.",
     body: `Insurance is one of the least visible startup costs and one of the most expensive to ignore. A dropped lamp, a scratched floor, a slip on a wet entry, or a claim that something is missing can become a personal problem if the work was never covered. This article is a question list for conversations with a licensed insurance professional. It is not a recommendation to buy a specific policy, and it is not legal advice. Coverage names, exclusions, and legal requirements differ by location and by the work you perform.
 
 ## Start with the work you will actually do
@@ -300,7 +302,7 @@ First clients without ads come from specificity and follow-through. Say what you
     slug: "hiring-your-first-cleaner",
     title: "Hiring Your First Cleaner: What to Decide Before You Post a Role",
     excerpt:
-      "How to prepare for a first hire in a cleaning business: role design, classification questions, pay cost, training, and the checks to complete before a solo client visit.",
+      "Prepare for a first cleaning hire: role design, classification questions, pay cost, training, and checks before a solo client visit.",
     body: `Hiring the first cleaner is the moment a solo business becomes a company, even if the company is still small. The calendar can grow, but so can payroll, training time, quality variation, and legal duties. Many owners hire because they are tired, then discover they have not priced jobs to cover a wage plus burden, or they have not written the scope the new person is supposed to follow. Prepare the role before you post it.
 
 ## Know why you are hiring
@@ -423,7 +425,7 @@ Walk the site, write what you saw, and estimate from those notes. That is the di
     slug: "bid-or-no-bid-cleaning-contracts",
     title: "Bid or No-Bid: How to Decide Which Cleaning Contracts to Pursue",
     excerpt:
-      "A practical bid or no-bid process for cleaning contracts, covering fit, mandatory requirements, capacity, estimating time, and the cost of chasing work you cannot deliver.",
+      "A bid or no-bid process for cleaning contracts: fit, mandatory requirements, capacity, estimating time, and the cost of chasing work you cannot deliver.",
     body: `Not every cleaning opportunity is a good bid. Some solicitations look attractive because the building is large or the term is long. If you cannot meet the requirements, staff the hours, or estimate the work in the time allowed, a bid can waste unpaid labor and, worse, win a contract you cannot perform. A bid or no-bid decision is a business control. It belongs before the proposal draft, not after you have already promised a start date.
 
 ## Start with fit
@@ -544,7 +546,7 @@ Remember the short version: markup is on cost, margin is on price, and 25 percen
     slug: "cash-flow-monthly-cleaning-contracts",
     title: "Cash Flow on Monthly Cleaning Contracts: Profit Is Not the Same as Cash",
     excerpt:
-      "Why a profitable monthly cleaning contract can still drain cash, what to track each week, and practical ways to close the gap between doing the work and getting paid.",
+      "Why a profitable monthly cleaning contract can still drain cash, what to track weekly, and ways to close the gap between the work and payment.",
     body: `A monthly cleaning contract can look healthy on a profit sheet and still leave the business short of cash. The crew is paid weekly. Supplies are bought at the start of the route. Insurance is drafted on a schedule. The client pays on invoice terms, sometimes late. Profit asks whether revenue exceeds cost over a period. Cash flow asks whether money is in the account when bills are due. Both questions matter. Only one of them pays Friday's wages.
 
 ## See the timing, not only the total
@@ -608,3 +610,5 @@ CleanBid training does not provide accounting, tax, or legal advice. Payment ter
 A monthly contract is a promise to deliver now and be paid later. Price it for margin, then fund the wait. Cash flow is the part of the contract that keeps the crew on site long enough for the profit to arrive.`,
   },
 ];
+
+export const BLOG_POSTS: BlogPost[] = [...BLOG_POSTS_WAVE1, ...BLOG_POSTS_WAVE2];

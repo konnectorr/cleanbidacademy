@@ -3,6 +3,7 @@ import { bookmarkLessonAction, completeLessonAction, saveNoteAction, submitAssig
 import { canAccessLesson } from "@/lib/access";
 import { getSessionUser, userProducts } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { markdownish } from "@/lib/markdownish";
 
 export default async function LessonPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await getSessionUser();
@@ -70,17 +71,4 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
       </div>
     </main>
   );
-}
-
-function markdownish(body: string): string {
-  const escaped = body
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return escaped
-    .replace(/^## (.*)$/gm, "<h2>$1</h2>")
-    .replace(/^\- (.*)$/gm, "<li>$1</li>")
-    .replace(/\n\n/g, "</p><p>")
-    .replace(/^/, "<p>")
-    .concat("</p>");
 }

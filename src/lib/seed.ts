@@ -58,7 +58,10 @@ export async function seedIfNeeded(): Promise<void> {
 async function seedLocked(): Promise<void> {
   await retirePublishedDemoAccounts();
   const courses = await sql<{ count: string }>("select count(*)::text as count from courses");
-  if (Number(courses[0]?.count ?? 0) > 0) return;
+  if (Number(courses[0]?.count ?? 0) > 0) {
+    await syncCatalogContent();
+    return;
+  }
 
   for (const product of PRODUCTS) {
     await sql(
@@ -96,8 +99,8 @@ async function seedLocked(): Promise<void> {
 
   for (const question of EXAM_BANK) {
     await sql(
-      `insert into exam_questions (id, course_id, kind, prompt, choices, correct_index, marks, module_number)
-       values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8)`,
+      `insert into exam_questions (id, course_id, kind, prompt, choices, correct_index, marks, module_number, explanation, rubric)
+       values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)`,
       [
         question.id,
         question.courseId,
@@ -107,6 +110,8 @@ async function seedLocked(): Promise<void> {
         question.correctIndex ?? null,
         question.marks,
         question.moduleNumber,
+        question.explanation ?? null,
+        question.rubric ?? null,
       ],
     );
   }
@@ -174,4 +179,90 @@ async function seedLocked(): Promise<void> {
      values ($1,'CB-DEMOREVOKE', $2, 'essentials', 'Demo Student', 'CleanBid Essentials', 'revoked', now(), 'Sample revoked record for verification testing')`,
     [newId("crt"), certificateUserId],
   );
+  await syncCatalogContent();
+}
+
+async function syncCatalogContent(): Promise<void> {
+  for (const lesson of ALL_LESSONS) {
+    await sql(
+      `insert into lessons (id, module_id, slug, title, minutes, body, assignment, knowledge_check, access_tier, sort_order)
+       values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)
+       on conflict (id) do update set
+         module_id = excluded.module_id,
+         slug = excluded.slug,
+         title = excluded.title,
+         minutes = excluded.minutes,
+         body = excluded.body,
+         assignment = excluded.assignment,
+         knowledge_check = excluded.knowledge_check,
+         access_tier = excluded.access_tier,
+         sort_order = excluded.sort_order`,
+      [
+        lesson.id,
+        lesson.moduleId,
+        lesson.slug,
+        lesson.title,
+        lesson.minutes,
+        lesson.body,
+        lesson.assignment,
+        JSON.stringify(lesson.knowledgeCheck),
+        lesson.accessTier,
+        lesson.sortOrder,
+      ],
+    );
+  }
+
+  for (const question of EXAM_BANK) {
+    await sql(
+      `insert into exam_questions (id, course_id, kind, prompt, choices, correct_index, marks, module_number, explanation, rubric)
+       values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)
+       on conflict (id) do update set
+         course_id = excluded.course_id,
+         kind = excluded.kind,
+         prompt = excluded.prompt,
+         choices = excluded.choices,
+         correct_index = excluded.correct_index,
+         marks = excluded.marks,
+         module_number = excluded.module_number,
+         explanation = excluded.explanation,
+         rubric = excluded.rubric`,
+      [
+        question.id,
+        question.courseId,
+        question.kind,
+        question.prompt,
+        JSON.stringify(question.choices ?? null),
+        question.correctIndex ?? null,
+        question.marks,
+        question.moduleNumber,
+        question.explanation ?? null,
+        question.rubric ?? null,
+      ],
+    );
+  }
+
+  for (const post of BLOG_POSTS) {
+    await sql(
+      `insert into blog_posts (id, slug, title, excerpt, body, published) values ($1,$2,$3,$4,$5,true)
+       on conflict (id) do update set slug = excluded.slug, title = excluded.title, excerpt = excluded.excerpt, body = excluded.body, published = true`,
+      [post.id, post.slug, post.title, post.excerpt, post.body],
+    );
+  }
+
+  for (const resource of RESOURCES) {
+    await sql(
+      `insert into resources (id, slug, title, description, tier, format, filename, legal_draft, body)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       on conflict (id) do update set
+         slug = excluded.slug,
+         title = excluded.title,
+         description = excluded.description,
+         tier = excluded.tier,
+         format = excluded.format,
+         filename = excluded.filename,
+         legal_draft = excluded.legal_draft,
+         body = excluded.body`,
+      [resource.id, resource.slug, resource.title, resource.description, resource.tier, resource.format, resource.filename, resource.legalDraft, resource.body],
+    );
+  }
 }

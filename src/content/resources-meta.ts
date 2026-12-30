@@ -1,16 +1,18 @@
+import { RESOURCES_WAVE2 } from "./resources-wave2";
+
 export type ResourceMeta = {
   id: string;
   slug: string;
   title: string;
   description: string;
   tier: "free" | "premium";
-  format: "md" | "csv" | "pdf";
+  format: "md" | "csv" | "pdf" | "xlsx";
   filename: string;
   legalDraft: boolean;
   body: string;
 };
 
-export const RESOURCES: ResourceMeta[] = [
+const RESOURCES_WAVE1: ResourceMeta[] = [
   {
     id: "res-01",
     slug: "startup-checklist",
@@ -795,3 +797,5 @@ Review this sheet weekly while the contract is active.
 `,
   },
 ];
+
+export const RESOURCES: ResourceMeta[] = [...RESOURCES_WAVE1, ...RESOURCES_WAVE2];
