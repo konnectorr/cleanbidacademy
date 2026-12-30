@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 48" role="img" aria-label="CleanBid">
+  <rect x="2" y="6" width="36" height="36" rx="10" fill="#F8FAFC"/>
+  <path d="M12 28c4-10 12-10 16 0" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round"/>
+  <path d="M14 20h12" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"/>
+  <text x="48" y="32" font-family="Manrope, Inter, sans-serif" font-size="24" font-weight="700" fill="#F8FAFC">CleanBid</text>
+</svg>

@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #102a43;
+  --blue: #2563eb;
+  --green: #10b981;
+  --soft: #f8fafc;
+  --slate: #64748b;
+  --ink: #0f172a;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: #102a43;
+  --color-brand: #2563eb;
+  --color-fresh: #10b981;
+  --color-soft: #f8fafc;
+  --color-slate: #64748b;
+  --color-ink: #0f172a;
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-manrope);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--font-inter), Inter, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-manrope), Manrope, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.prose-clean h2 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #102a43;
+}
+
+.prose-clean p, .prose-clean li {
+  margin-bottom: 0.75rem;
+  line-height: 1.7;
+  color: #0f172a;
+}
+
+.prose-clean ul {
+  padding-left: 1.2rem;
+  list-style: disc;
+}
